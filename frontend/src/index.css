@@ -1,0 +1,116 @@
+/* Tông tối Ink Wash (như app Esports Arena): nền #090C12, không hồng, không xanh lá. */
+:root {
+  --ink-bg: #090c12;
+  --ink-surface: #141922;
+  --ink-surface-2: #1e2532;
+  --ink-border: #2e3646;
+  --ink-text: #cfcfcf;
+  --ink-muted: #8a8f9a;
+  --ink-gold: #d9a441;
+  --ink-gold-dark: #b8892f;
+  --ink-blue: #80aace;
+}
+
+html[data-bs-theme='dark'] {
+  --bs-body-bg: var(--ink-bg);
+  --bs-body-color: var(--ink-text);
+  --bs-card-bg: var(--ink-surface);
+  --bs-border-color: var(--ink-border);
+  --bs-primary: var(--ink-gold);
+  --bs-primary-rgb: 217, 164, 65;
+  --bs-link-color: var(--ink-blue);
+  --bs-link-hover-color: #a8c4e0;
+}
+
+body {
+  background: var(--ink-bg);
+  color: var(--ink-text);
+}
+
+.card {
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.navbar-ink {
+  background: #10141d;
+  border-bottom: 1px solid var(--ink-border);
+}
+.navbar-ink .navbar-brand {
+  color: var(--ink-gold);
+}
+.navbar-ink .nav-link {
+  color: var(--ink-text);
+}
+.navbar-ink .nav-link.active {
+  color: var(--ink-gold);
+  font-weight: 600;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--ink-gold);
+  --bs-btn-border-color: var(--ink-gold);
+  --bs-btn-color: #14100a;
+  --bs-btn-hover-bg: var(--ink-gold-dark);
+  --bs-btn-hover-border-color: var(--ink-gold-dark);
+  --bs-btn-hover-color: #14100a;
+  --bs-btn-active-bg: var(--ink-gold-dark);
+  --bs-btn-active-border-color: var(--ink-gold-dark);
+  --bs-btn-disabled-bg: var(--ink-gold);
+  --bs-btn-disabled-border-color: var(--ink-gold);
+  font-weight: 600;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--ink-gold);
+  --bs-btn-border-color: var(--ink-gold);
+  --bs-btn-hover-bg: var(--ink-gold);
+  --bs-btn-hover-border-color: var(--ink-gold);
+  --bs-btn-hover-color: #14100a;
+  --bs-btn-active-bg: var(--ink-gold);
+  --bs-btn-active-border-color: var(--ink-gold);
+}
+
+.form-control,
+.form-select {
+  background: var(--ink-surface-2);
+  border-color: var(--ink-border);
+  color: var(--ink-text);
+}
+.form-control:focus,
+.form-select:focus {
+  background: var(--ink-surface-2);
+  border-color: var(--ink-gold);
+  color: var(--ink-text);
+  box-shadow: 0 0 0 0.2rem rgba(217, 164, 65, 0.25);
+}
+.form-control::placeholder {
+  color: var(--ink-muted);
+}
+.form-control:disabled {
+  background: var(--ink-surface);
+}
+
+.text-muted {
+  color: var(--ink-muted) !important;
+}
+
+.badge-gold {
+  background: var(--ink-gold);
+  color: #14100a;
+}
+
+.restaurant-card {
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.restaurant-card:hover {
+  border-color: var(--ink-gold);
+  transform: translateY(-2px);
+}
+
+.list-group-item {
+  background: var(--ink-surface);
+  border-color: var(--ink-border);
+  color: var(--ink-text);
+}

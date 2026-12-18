@@ -1,0 +1,15 @@
+# Bí mật / cấu hình máy cá nhân — không đẩy lên GitHub
+.env
+frontend/.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Gói zip gửi đồng đội, không phải source
+*.zip

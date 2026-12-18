@@ -1,0 +1,210 @@
+# Final Project — Online Food Ordering System (CS504070, HK1 2026-2027)
+# Chạy toàn bộ hệ thống bằng 1 lệnh:  docker compose up --build
+# Chuẩn duy nhất: 00-kien-truc-va-hop-dong-api.md (services, ports, env).
+#
+# Cổng mở ra máy host (đúng hợp đồng §1, các service còn lại chỉ gọi nhau
+# trong mạng nội bộ của compose):
+#   3000  -> frontend (Nginx)
+#   8000  -> API Gateway (điểm vào duy nhất cho frontend)
+#   3307  -> MySQL (xem DB bằng DBeaver / MySQL Workbench)
+#   9090  -> Prometheus
+#   3006  -> Grafana (admin / xem .env.example)
+#
+# Một MySQL duy nhất chứa 5 database (database per service, logic riêng):
+#   auth_db, restaurant_db, order_db, payment_db, delivery_db
+# File db/init.sql của từng service được mount vào /docker-entrypoint-initdb.d/
+# nên DB + bảng + seed được tạo khi container mysql khởi tạo lần đầu.
+# LƯU Ý: nếu volume mysql-data đã tồn tại từ lần chạy trước thì init.sql
+# KHÔNG chạy lại — muốn seed lại từ đầu thì: docker compose down -v
+#
+# Bí mật: JWT_SECRET / INTERNAL_API_KEY / MYSQL_ROOT_PASSWORD lấy từ file .env
+# (copy .env.example -> .env rồi đổi giá trị). Giá trị mặc định bên dưới chỉ
+# để chạy thử trên máy cá nhân, KHÔNG dùng khi demo công khai / nộp bài.
+
+x-common-env: &common-env
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_USER: root
+  DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-doi-mat-khau-mysql-nay-truoc-khi-demo}
+  JWT_SECRET: ${JWT_SECRET:-doi-chuoi-bi-mat-nay-truoc-khi-demo-32-ky-tu-tro-len}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:-doi-khoa-noi-bo-nay-truoc-khi-demo}
+  AUTH_SERVICE_URL: http://auth-service:3000
+  RESTAURANT_SERVICE_URL: http://restaurant-service:3001
+  ORDER_SERVICE_URL: http://order-service:3002
+  PAYMENT_SERVICE_URL: http://payment-service:3003
+  DELIVERY_SERVICE_URL: http://delivery-service:3004
+  NOTIFICATION_SERVICE_URL: http://notification-service:3005
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-doi-mat-khau-mysql-nay-truoc-khi-demo}
+    ports:
+      - "3307:3306" # chỉ để xem DB từ máy host
+    volumes:
+      - ./auth-service/db/init.sql:/docker-entrypoint-initdb.d/01-init-auth.sql:ro
+      - ./restaurant-service/db/init.sql:/docker-entrypoint-initdb.d/02-init-restaurant.sql:ro
+      - ./order-service/db/init.sql:/docker-entrypoint-initdb.d/03-init-order.sql:ro
+      - ./payment-service/db/init.sql:/docker-entrypoint-initdb.d/04-init-payment.sql:ro
+      - ./delivery-service/db/init.sql:/docker-entrypoint-initdb.d/05-init-delivery.sql:ro
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  auth-service:
+    build: ./auth-service
+    environment:
+      <<: *common-env
+      DB_NAME: auth_db
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  restaurant-service:
+    build: ./restaurant-service
+    environment:
+      <<: *common-env
+      DB_NAME: restaurant_db
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  order-service:
+    build: ./order-service
+    environment:
+      <<: *common-env
+      DB_NAME: order_db
+    depends_on:
+      mysql:
+        condition: service_healthy
+      restaurant-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      delivery-service:
+        condition: service_started
+    restart: unless-stopped
+
+  payment-service:
+    build: ./payment-service
+    environment:
+      <<: *common-env
+      DB_NAME: payment_db
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      # Chưa có VNPAY_TMN_CODE / VNPAY_HASH_SECRET thì chạy MOCK (hợp đồng §7):
+      # payment_url trỏ về POST /api/v1/payments/mock-pay/{transaction_id}.
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_URL: ${VNPAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      # Demo qua ngrok thì đổi thành https://<ngrok>/api/v1/payments/vnpay-return
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://localhost:8000/api/v1/payments/vnpay-return}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      delivery-service:
+        condition: service_started
+    restart: unless-stopped
+
+  delivery-service:
+    build: ./delivery-service
+    environment:
+      <<: *common-env
+      DB_NAME: delivery_db
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  notification-service:
+    build: ./notification-service
+    environment:
+      <<: *common-env
+      # SMTP để trống => chỉ in ra console dạng [DEV MAIL], không fail request
+      # (hợp đồng §9). Muốn gửi mail thật thì điền SMTP_USER / SMTP_PASS
+      # (app password Gmail) vào file .env.
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-noreply@food-order.local}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    environment:
+      <<: *common-env
+    ports:
+      - "8000:8000"
+    depends_on:
+      auth-service:
+        condition: service_started
+      restaurant-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      delivery-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+        VITE_USE_MOCK: "false"
+    ports:
+      - "3000:80"
+    depends_on:
+      api-gateway:
+        condition: service_started
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      api-gateway:
+        condition: service_started
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3006:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  prometheus-data:
+  grafana-data:

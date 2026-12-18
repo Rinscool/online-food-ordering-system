@@ -1,0 +1,7 @@
+fastapi==0.168.0
+uvicorn[standard]==0.57.0
+sqlalchemy==2.1.10
+pymysql==1.2.4
+cryptography==50.0.2
+httpx==0.29.0
+prometheus-fastapi-instrumentator==8.1.1

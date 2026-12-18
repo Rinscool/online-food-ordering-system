@@ -1,0 +1,38 @@
+# Prometheus — scrape /metrics của mọi FastAPI service (hợp đồng §11).
+# Mỗi service đã expose /metrics bằng prometheus-fastapi-instrumentator
+# và /health. Scrape 15s để dashboard Grafana cập nhật gần thời gian thật.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: api-gateway
+    static_configs:
+      - targets: ["api-gateway:8000"]
+
+  - job_name: auth-service
+    static_configs:
+      - targets: ["auth-service:3000"]
+
+  - job_name: restaurant-service
+    static_configs:
+      - targets: ["restaurant-service:3001"]
+
+  - job_name: order-service
+    static_configs:
+      - targets: ["order-service:3002"]
+
+  - job_name: payment-service
+    static_configs:
+      - targets: ["payment-service:3003"]
+
+  - job_name: delivery-service
+    static_configs:
+      - targets: ["delivery-service:3004"]
+
+  - job_name: notification-service
+    static_configs:
+      - targets: ["notification-service:3005"]
